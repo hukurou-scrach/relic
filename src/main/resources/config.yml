@@ -3,18 +3,30 @@
 # Cooldowns are in seconds. Potion effect durations and fire durations are in seconds.
 relics:
   1:
+    name: "Mjolnir, Stormbreaker"
+    tier: "MYTHIC RELIC"
+    ability-name: "Tempest Strike"
     cooldown: 11.0
     damage: 7.5
   2:
+    name: "Aetheris, Astral Blade"
+    tier: "MYTHIC RELIC"
+    ability-name: "Zero Gravity"
     cooldown: 17.0
     radius: 12.0
     levitation-seconds: 3.5
   3:
+    name: "Thanatos, Soul Harvester"
+    tier: "MYTHIC RELIC"
+    ability-name: "Necrotic Domain"
     cooldown: 19.0
     radius: 10.0
     damage-per-second: 2.5
     duration-seconds: 6
   4:
+    name: "Terra Firma, Worldsplitter"
+    tier: "LEGENDARY RELIC"
+    ability-name: "Seismic Shockwave"
     cooldown: 9.0
     radius: 7.0
     damage: 5.0
@@ -22,17 +34,26 @@ relics:
     vertical-knockback: 0.6
     slowness-seconds: 3
   5:
+    name: "Zephyr, Gale Excavator"
+    tier: "LEGENDARY RELIC"
+    ability-name: "Tailwind Dash"
     cooldown: 7.0
     dash-strength: 2.0
     min-vertical: 0.45
     speed-seconds: 3.0
     speed-amplifier: 2
   6:
+    name: "Ignis, Solar Brand"
+    tier: "LEGENDARY RELIC"
+    ability-name: "Solar Flare"
     cooldown: 8.0
     range: 14
     damage: 6.0
     fire-seconds: 5
   7:
+    name: "Crimson Vow, Bloodletter"
+    tier: "LEGENDARY RELIC"
+    ability-name: "Sanguine Drain"
     cooldown: 13.0
     range: 18.0
     damage: 5.0

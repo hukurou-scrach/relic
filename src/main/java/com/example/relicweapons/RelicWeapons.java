@@ -10,6 +10,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -60,6 +61,36 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         return getConfig().getInt("relics." + id + "." + path, fallback);
     }
 
+    private String text(int id, String path, String fallback) {
+        return getConfig().getString("relics." + id + "." + path, fallback);
+    }
+
+    private String defaultName(int id) {
+        return switch (id) {
+            case 1 -> "Mjolnir, Stormbreaker";
+            case 2 -> "Aetheris, Astral Blade";
+            case 3 -> "Thanatos, Soul Harvester";
+            case 4 -> "Terra Firma, Worldsplitter";
+            case 5 -> "Zephyr, Gale Excavator";
+            case 6 -> "Ignis, Solar Brand";
+            case 7 -> "Crimson Vow, Bloodletter";
+            default -> "Unknown Relic";
+        };
+    }
+
+    private NamedTextColor relicColor(int id) {
+        return switch (id) {
+            case 1 -> NamedTextColor.GOLD;
+            case 2 -> NamedTextColor.AQUA;
+            case 3 -> NamedTextColor.DARK_RED;
+            case 4 -> NamedTextColor.GREEN;
+            case 5 -> NamedTextColor.YELLOW;
+            case 6 -> NamedTextColor.RED;
+            case 7 -> NamedTextColor.LIGHT_PURPLE;
+            default -> NamedTextColor.WHITE;
+        };
+    }
+
     private ItemStack createWeapon(int id) {
         Material mat;
         String title;
@@ -72,63 +103,63 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         switch (id) {
             case 1 -> {
                 mat = Material.NETHERITE_AXE;
-                title = "Mjolnir, Stormbreaker";
+                title = defaultName(id);
                 tier = "MYTHIC RELIC";
-                color = NamedTextColor.GOLD;
+                color = relicColor(id);
                 trigger = "RIGHT-CLICK";
                 abilityName = "Tempest Strike";
                 descLines = List.of("Lightning strike within 25m", "Damage: " + value(1, "damage", 7.5));
             }
             case 2 -> {
                 mat = Material.NETHERITE_SWORD;
-                title = "Aetheris, Astral Blade";
+                title = defaultName(id);
                 tier = "MYTHIC RELIC";
-                color = NamedTextColor.AQUA;
+                color = relicColor(id);
                 trigger = "SHIFT + RIGHT-CLICK";
                 abilityName = "Zero Gravity";
                 descLines = List.of("Suspends enemies within " + value(2, "radius", 12) + "m", "Levitation duration: " + value(2, "levitation-seconds", 3.5) + "s");
             }
             case 3 -> {
                 mat = Material.NETHERITE_HOE;
-                title = "Thanatos, Soul Harvester";
+                title = defaultName(id);
                 tier = "MYTHIC RELIC";
-                color = NamedTextColor.DARK_RED;
+                color = relicColor(id);
                 trigger = "SHIFT + RIGHT-CLICK";
                 abilityName = "Necrotic Domain";
                 descLines = List.of("Aura radius: " + value(3, "radius", 10) + "m", "Damage: " + value(3, "damage-per-second", 2.5) + " per second");
             }
             case 4 -> {
                 mat = Material.NETHERITE_PICKAXE;
-                title = "Terra Firma, Worldsplitter";
+                title = defaultName(id);
                 tier = "LEGENDARY RELIC";
-                color = NamedTextColor.GREEN;
+                color = relicColor(id);
                 trigger = "RIGHT-CLICK";
                 abilityName = "Seismic Shockwave";
                 descLines = List.of("Shockwave radius: " + value(4, "radius", 7) + "m", "Damage: " + value(4, "damage", 5));
             }
             case 5 -> {
                 mat = Material.NETHERITE_SHOVEL;
-                title = "Zephyr, Gale Excavator";
+                title = defaultName(id);
                 tier = "LEGENDARY RELIC";
-                color = NamedTextColor.YELLOW;
+                color = relicColor(id);
                 trigger = "RIGHT-CLICK";
                 abilityName = "Tailwind Dash";
                 descLines = List.of("Dash strength: " + value(5, "dash-strength", 2.0), "Speed duration: " + value(5, "speed-seconds", 3) + "s");
             }
             case 6 -> {
                 mat = Material.DIAMOND_SWORD;
-                title = "Ignis, Solar Brand";
+                title = defaultName(id);
                 tier = "LEGENDARY RELIC";
-                color = NamedTextColor.RED;
+                color = relicColor(id);
                 trigger = "RIGHT-CLICK";
                 abilityName = "Solar Flare";
                 descLines = List.of("Fire wave range: " + value(6, "range", 14) + "m", "Damage: " + value(6, "damage", 6));
             }
             case 7 -> {
                 mat = Material.DIAMOND_HOE;
-                title = "Crimson Vow, Bloodletter";
+                title = defaultName(id);
                 tier = "LEGENDARY RELIC";
-                color = NamedTextColor.LIGHT_PURPLE;
+                color = relicColor(id);
                 trigger = "RIGHT-CLICK";
                 abilityName = "Sanguine Drain";
                 descLines = List.of("Target range: " + value(7, "range", 18) + "m", "Damage / healing: " + value(7, "damage", 5) + " / " + value(7, "healing", 5));
@@ -137,6 +168,10 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 return null;
             }
         }
+
+        title = text(id, "name", title);
+        tier = text(id, "tier", tier);
+        abilityName = text(id, "ability-name", abilityName);
 
         ItemStack item = new ItemStack(mat);
         ItemMeta meta = item.getItemMeta();
@@ -160,7 +195,9 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
 
         meta.lore(lore);
         meta.setUnbreakable(true);
-        meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+        // A hidden enchantment gives the item the vanilla enchantment glint without adding visible stats.
+        meta.addEnchant(Enchantment.UNBREAKING, 1, true);
+        meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE, ItemFlag.HIDE_ENCHANTS);
         meta.getPersistentDataContainer().set(weaponKey, PersistentDataType.INTEGER, id);
         item.setItemMeta(meta);
         return item;
@@ -339,6 +376,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         Location center = player.getLocation();
         World world = player.getWorld();
         world.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.9f, 1.0f);
+        // Particle.SONIC_BOOM is Bukkit's minecraft:sonic_boom particle.
         world.spawnParticle(Particle.SONIC_BOOM, center.clone().add(0, 1, 0), 1);
         world.spawnParticle(Particle.EXPLOSION, center.clone().add(0, 0.5, 0), 10, 2.8, 0.5, 2.8, 0);
         double radius = Math.max(0, value(4, "radius", 7));
@@ -425,13 +463,10 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 .append(Component.text("» ", NamedTextColor.DARK_GRAY).decoration(TextDecoration.BOLD, false));
         if (args.length == 0 || args[0].equalsIgnoreCase("list")) {
             sender.sendMessage(Component.text("━━━━━━━━━━━ ❖ RELIC ARMORY ❖ ━━━━━━━━━━━", NamedTextColor.GOLD).decorate(TextDecoration.BOLD));
-            sender.sendMessage(Component.text(" #1 ", NamedTextColor.YELLOW).append(Component.text("Mjolnir, Stormbreaker ", NamedTextColor.GOLD)).append(Component.text("(Netherite Axe)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #2 ", NamedTextColor.YELLOW).append(Component.text("Aetheris, Astral Blade ", NamedTextColor.AQUA)).append(Component.text("(Netherite Sword)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #3 ", NamedTextColor.YELLOW).append(Component.text("Thanatos, Soul Harvester ", NamedTextColor.DARK_RED)).append(Component.text("(Netherite Hoe)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #4 ", NamedTextColor.YELLOW).append(Component.text("Terra Firma, Worldsplitter ", NamedTextColor.GREEN)).append(Component.text("(Netherite Pickaxe)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #5 ", NamedTextColor.YELLOW).append(Component.text("Zephyr, Gale Excavator ", NamedTextColor.YELLOW)).append(Component.text("(Netherite Shovel)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #6 ", NamedTextColor.YELLOW).append(Component.text("Ignis, Solar Brand ", NamedTextColor.RED)).append(Component.text("(Diamond Sword)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #7 ", NamedTextColor.YELLOW).append(Component.text("Crimson Vow, Bloodletter ", NamedTextColor.LIGHT_PURPLE)).append(Component.text("(Diamond Hoe)", NamedTextColor.GRAY)));
+            for (int id = 1; id <= 7; id++) {
+                sender.sendMessage(Component.text(" #" + id + " ", NamedTextColor.YELLOW)
+                        .append(Component.text(text(id, "name", defaultName(id)), relicColor(id))));
+            }
             sender.sendMessage(Component.text("Usage: /relic gui | /relic give <player> <1-7|all> | /relic reload", NamedTextColor.GRAY));
             sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.GOLD).decorate(TextDecoration.BOLD));
             return true;
