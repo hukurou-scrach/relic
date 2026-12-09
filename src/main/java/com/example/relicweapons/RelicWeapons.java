@@ -43,11 +43,21 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
+        reloadConfig();
         weaponKey = new NamespacedKey(this, "relic_id");
         Bukkit.getPluginManager().registerEvents(this, this);
         Objects.requireNonNull(getCommand("relic")).setExecutor(this);
         Objects.requireNonNull(getCommand("relic")).setTabCompleter(this);
-        getLogger().info("RelicWeapons initialized successfully.");
+        getLogger().info("RelicWeapons initialized; config.yml loaded.");
+    }
+
+    private double value(int id, String path, double fallback) {
+        return getConfig().getDouble("relics." + id + "." + path, fallback);
+    }
+
+    private int intValue(int id, String path, int fallback) {
+        return getConfig().getInt("relics." + id + "." + path, fallback);
     }
 
     private ItemStack createWeapon(int id) {
@@ -58,7 +68,6 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         String trigger;
         String abilityName;
         List<String> descLines;
-        int cooldown;
 
         switch (id) {
             case 1 -> {
@@ -68,8 +77,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 color = NamedTextColor.GOLD;
                 trigger = "RIGHT-CLICK";
                 abilityName = "Tempest Strike";
-                descLines = List.of("Calls down lightning at your target", "(25m), dealing 7.5 damage.");
-                cooldown = 11;
+                descLines = List.of("Lightning strike within 25m", "Damage: " + value(1, "damage", 7.5));
             }
             case 2 -> {
                 mat = Material.NETHERITE_SWORD;
@@ -78,8 +86,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 color = NamedTextColor.AQUA;
                 trigger = "SHIFT + RIGHT-CLICK";
                 abilityName = "Zero Gravity";
-                descLines = List.of("Suspends enemies within 12m with", "Levitation II for 3.5 seconds.");
-                cooldown = 17;
+                descLines = List.of("Suspends enemies within " + value(2, "radius", 12) + "m", "Levitation duration: " + value(2, "levitation-seconds", 3.5) + "s");
             }
             case 3 -> {
                 mat = Material.NETHERITE_HOE;
@@ -88,8 +95,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 color = NamedTextColor.DARK_RED;
                 trigger = "SHIFT + RIGHT-CLICK";
                 abilityName = "Necrotic Domain";
-                descLines = List.of("A 10m death aura dealing 2.5 damage", "per second for 6 seconds.");
-                cooldown = 19;
+                descLines = List.of("Aura radius: " + value(3, "radius", 10) + "m", "Damage: " + value(3, "damage-per-second", 2.5) + " per second");
             }
             case 4 -> {
                 mat = Material.NETHERITE_PICKAXE;
@@ -98,8 +104,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 color = NamedTextColor.GREEN;
                 trigger = "RIGHT-CLICK";
                 abilityName = "Seismic Shockwave";
-                descLines = List.of("Shatters the earth within 7m, launching", "foes back with 5 damage & Slowness II.");
-                cooldown = 9;
+                descLines = List.of("Shockwave radius: " + value(4, "radius", 7) + "m", "Damage: " + value(4, "damage", 5));
             }
             case 5 -> {
                 mat = Material.NETHERITE_SHOVEL;
@@ -108,8 +113,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 color = NamedTextColor.YELLOW;
                 trigger = "RIGHT-CLICK";
                 abilityName = "Tailwind Dash";
-                descLines = List.of("Surge forward on a violent gust, gaining", "Speed III for 3 seconds.");
-                cooldown = 7;
+                descLines = List.of("Dash strength: " + value(5, "dash-strength", 2.0), "Speed duration: " + value(5, "speed-seconds", 3) + "s");
             }
             case 6 -> {
                 mat = Material.DIAMOND_SWORD;
@@ -118,8 +122,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 color = NamedTextColor.RED;
                 trigger = "RIGHT-CLICK";
                 abilityName = "Solar Flare";
-                descLines = List.of("Unleashes a 14m wave of fire dealing", "6 damage and burning foes for 5 seconds.");
-                cooldown = 8;
+                descLines = List.of("Fire wave range: " + value(6, "range", 14) + "m", "Damage: " + value(6, "damage", 6));
             }
             case 7 -> {
                 mat = Material.DIAMOND_HOE;
@@ -128,8 +131,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 color = NamedTextColor.LIGHT_PURPLE;
                 trigger = "RIGHT-CLICK";
                 abilityName = "Sanguine Drain";
-                descLines = List.of("Siphons 5 health from one target", "within 18m to restore your own health.");
-                cooldown = 13;
+                descLines = List.of("Target range: " + value(7, "range", 18) + "m", "Damage / healing: " + value(7, "damage", 5) + " / " + value(7, "healing", 5));
             }
             default -> {
                 return null;
@@ -153,7 +155,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         }
         lore.add(Component.empty());
         lore.add(Component.text("Cooldown: ", NamedTextColor.DARK_GRAY)
-                .append(Component.text(cooldown + ".0s", NamedTextColor.WHITE))
+                .append(Component.text(value(id, "cooldown", defaultCooldown(id)) + "s", NamedTextColor.WHITE))
                 .decoration(TextDecoration.ITALIC, false));
 
         meta.lore(lore);
@@ -162,6 +164,19 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         meta.getPersistentDataContainer().set(weaponKey, PersistentDataType.INTEGER, id);
         item.setItemMeta(meta);
         return item;
+    }
+
+    private double defaultCooldown(int id) {
+        return switch (id) {
+            case 1 -> 11;
+            case 2 -> 17;
+            case 3 -> 19;
+            case 4 -> 9;
+            case 5 -> 7;
+            case 6 -> 8;
+            case 7 -> 13;
+            default -> 10;
+        };
     }
 
     private void openRelicGui(Player player) {
@@ -194,8 +209,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         int slot = event.getRawSlot();
         for (int i = 0; i < GUI_SLOTS.length; i++) {
             if (slot == GUI_SLOTS[i]) {
-                ItemStack weapon = createWeapon(i + 1);
-                giveItem(player, weapon);
+                giveItem(player, createWeapon(i + 1));
                 player.sendMessage(Component.text("❖ Relic received!", NamedTextColor.GREEN));
                 return;
             }
@@ -204,9 +218,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
 
     @EventHandler
     public void onRelicMenuDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof RelicMenuHolder) {
-            event.setCancelled(true);
-        }
+        if (event.getView().getTopInventory().getHolder() instanceof RelicMenuHolder) event.setCancelled(true);
     }
 
     private void giveItem(Player player, ItemStack item) {
@@ -222,9 +234,8 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
 
         ItemStack item = event.getItem();
         if (item == null || !item.hasItemMeta()) return;
-
         Integer id = item.getItemMeta().getPersistentDataContainer().get(weaponKey, PersistentDataType.INTEGER);
-        if (id == null) return;
+        if (id == null || id < 1 || id > 7) return;
 
         Player player = event.getPlayer();
         boolean sneaking = player.isSneaking();
@@ -232,17 +243,6 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         if ((id != 2 && id != 3) && sneaking) return;
 
         event.setCancelled(true);
-        int cdSeconds = switch (id) {
-            case 1 -> 11;
-            case 2 -> 17;
-            case 3 -> 19;
-            case 4 -> 9;
-            case 5 -> 7;
-            case 6 -> 8;
-            case 7 -> 13;
-            default -> 10;
-        };
-
         String cdKey = player.getUniqueId() + ":" + id;
         long now = System.currentTimeMillis();
         Long expire = cooldowns.get(cdKey);
@@ -264,7 +264,10 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
             case 7 -> useVampireHoe(player);
             default -> false;
         };
-        if (activated) cooldowns.put(cdKey, now + cdSeconds * 1000L);
+        if (activated) {
+            double cooldown = Math.max(0, value(id, "cooldown", defaultCooldown(id)));
+            cooldowns.put(cdKey, now + (long) (cooldown * 1000));
+        }
     }
 
     private boolean useThunderAxe(Player player) {
@@ -275,7 +278,7 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         world.strikeLightningEffect(loc);
         world.playSound(loc, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1.0f, 1.0f);
         for (Entity entity : world.getNearbyEntities(loc, 3.5, 3.5, 3.5)) {
-            if (entity instanceof LivingEntity target && !entity.equals(player)) target.damage(7.5, player);
+            if (entity instanceof LivingEntity target && !entity.equals(player)) target.damage(value(1, "damage", 7.5), player);
         }
         player.sendActionBar(Component.text("⚡ TEMPEST STRIKE ", NamedTextColor.GOLD).decorate(TextDecoration.BOLD)
                 .append(Component.text("» Lightning unleashed", NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
@@ -287,39 +290,44 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         World world = player.getWorld();
         world.playSound(center, Sound.ENTITY_SHULKER_SHOOT, 1.2f, 0.8f);
         world.spawnParticle(Particle.END_ROD, center.clone().add(0, 1, 0), 80, 5.0, 1.5, 5.0, 0.05);
+        double radius = Math.max(0, value(2, "radius", 12));
         int count = 0;
-        for (Entity entity : world.getNearbyEntities(center, 12.0, 12.0, 12.0)) {
+        for (Entity entity : world.getNearbyEntities(center, radius, radius, radius)) {
             if (entity instanceof LivingEntity target && !entity.equals(player)) {
-                target.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 70, 1));
+                target.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION,
+                        Math.max(1, (int) (value(2, "levitation-seconds", 3.5) * 20)), 1));
                 target.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 120, 0));
                 count++;
             }
         }
         player.sendActionBar(Component.text("✦ ZERO GRAVITY ", NamedTextColor.AQUA).decorate(TextDecoration.BOLD)
-                .append(Component.text("» " + count + " target(s) suspended", NamedTextColor.GRAY)
-                        .decoration(TextDecoration.BOLD, false)));
+                .append(Component.text("» " + count + " target(s) suspended", NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
         return true;
     }
 
     private boolean useReaperScythe(Player player) {
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.7f, 1.5f);
+        int duration = Math.max(1, intValue(3, "duration-seconds", 6));
         player.sendActionBar(Component.text("☠ NECROTIC DOMAIN ", NamedTextColor.DARK_RED).decorate(TextDecoration.BOLD)
-                .append(Component.text("» Soul drain active (6.0s)", NamedTextColor.GRAY)
+                .append(Component.text("» Soul drain active (" + duration + "s)", NamedTextColor.GRAY)
                         .decoration(TextDecoration.BOLD, false)));
         new BukkitRunnable() {
             int ticks = 0;
 
             @Override
             public void run() {
-                if (!player.isOnline() || player.isDead() || ticks >= 6) {
+                if (!player.isOnline() || player.isDead() || ticks >= duration) {
                     cancel();
                     return;
                 }
                 Location center = player.getLocation();
                 World world = player.getWorld();
                 world.spawnParticle(Particle.CRIMSON_SPORE, center.clone().add(0, 1, 0), 100, 5.0, 0.5, 5.0, 0.1);
-                for (Entity entity : world.getNearbyEntities(center, 10.0, 10.0, 10.0)) {
-                    if (entity instanceof LivingEntity target && !entity.equals(player)) target.damage(2.5, player);
+                double radius = Math.max(0, value(3, "radius", 10));
+                for (Entity entity : world.getNearbyEntities(center, radius, radius, radius)) {
+                    if (entity instanceof LivingEntity target && !entity.equals(player)) {
+                        target.damage(value(3, "damage-per-second", 2.5), player);
+                    }
                 }
                 ticks++;
             }
@@ -330,16 +338,19 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
     private boolean useEarthPickaxe(Player player) {
         Location center = player.getLocation();
         World world = player.getWorld();
-        world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 0.9f);
+        world.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, 0.9f, 1.0f);
+        world.spawnParticle(Particle.SONIC_BOOM, center.clone().add(0, 1, 0), 1);
         world.spawnParticle(Particle.EXPLOSION, center.clone().add(0, 0.5, 0), 10, 2.8, 0.5, 2.8, 0);
-        for (Entity entity : world.getNearbyEntities(center, 7.0, 7.0, 7.0)) {
+        double radius = Math.max(0, value(4, "radius", 7));
+        for (Entity entity : world.getNearbyEntities(center, radius, radius, radius)) {
             if (entity instanceof LivingEntity target && !entity.equals(player)) {
                 Vector push = target.getLocation().toVector().subtract(center.toVector());
                 if (push.lengthSquared() < 0.01) push = player.getLocation().getDirection();
-                push.normalize().multiply(1.7).setY(0.6);
+                push.normalize().multiply(value(4, "knockback", 1.7)).setY(value(4, "vertical-knockback", 0.6));
                 target.setVelocity(push);
-                target.damage(5.0, player);
-                target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1));
+                target.damage(value(4, "damage", 5), player);
+                target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,
+                        Math.max(1, intValue(4, "slowness-seconds", 3) * 20), 1));
             }
         }
         player.sendActionBar(Component.text("❖ SEISMIC SHOCKWAVE ", NamedTextColor.GREEN).decorate(TextDecoration.BOLD)
@@ -348,10 +359,11 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
     }
 
     private boolean useWindShovel(Player player) {
-        Vector dir = player.getLocation().getDirection().normalize().multiply(2.0);
-        dir.setY(Math.max(0.45, dir.getY()));
+        Vector dir = player.getLocation().getDirection().normalize().multiply(value(5, "dash-strength", 2.0));
+        dir.setY(Math.max(value(5, "min-vertical", 0.45), dir.getY()));
         player.setVelocity(dir);
-        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 60, 2));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED,
+                Math.max(1, (int) (value(5, "speed-seconds", 3) * 20)), Math.max(0, intValue(5, "speed-amplifier", 2))));
         World world = player.getWorld();
         world.playSound(player.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1.0f, 1.2f);
         world.spawnParticle(Particle.CLOUD, player.getLocation(), 40, 0.5, 0.2, 0.5, 0.1);
@@ -366,13 +378,14 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         World world = player.getWorld();
         world.playSound(start, Sound.ENTITY_BLAZE_SHOOT, 1.0f, 1.0f);
         Set<UUID> hit = new HashSet<>();
-        for (int i = 1; i <= 14; i++) {
+        int range = Math.max(1, intValue(6, "range", 14));
+        for (int i = 1; i <= range; i++) {
             Location point = start.clone().add(dir.clone().multiply(i));
             world.spawnParticle(Particle.FLAME, point, 12, 0.35, 0.35, 0.35, 0.02);
             for (Entity entity : world.getNearbyEntities(point, 1.3, 1.3, 1.3)) {
                 if (entity instanceof LivingEntity target && !entity.equals(player) && hit.add(target.getUniqueId())) {
-                    target.damage(6.0, player);
-                    target.setFireTicks(100);
+                    target.damage(value(6, "damage", 6), player);
+                    target.setFireTicks(Math.max(0, intValue(6, "fire-seconds", 5)) * 20);
                 }
             }
         }
@@ -382,24 +395,27 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
     }
 
     private boolean useVampireHoe(Player player) {
+        double range = Math.max(0, value(7, "range", 18));
         RayTraceResult result = player.getWorld().rayTraceEntities(player.getEyeLocation(),
-                player.getLocation().getDirection(), 18.0,
+                player.getLocation().getDirection(), range,
                 entity -> entity instanceof LivingEntity && !entity.equals(player));
         if (result == null || !(result.getHitEntity() instanceof LivingEntity target)) {
             player.sendActionBar(Component.text("✖ NO TARGET ", NamedTextColor.RED).decorate(TextDecoration.BOLD)
-                    .append(Component.text("» Aim at an entity within 18m", NamedTextColor.GRAY)
+                    .append(Component.text("» Aim at an entity within " + range + "m", NamedTextColor.GRAY)
                             .decoration(TextDecoration.BOLD, false)));
             return false;
         }
-        target.damage(5.0, player);
+        double damage = Math.max(0, value(7, "damage", 5));
+        double healing = Math.max(0, value(7, "healing", 5));
+        target.damage(damage, player);
         double maxHp = Objects.requireNonNull(player.getAttribute(Attribute.MAX_HEALTH)).getValue();
-        player.setHealth(Math.min(maxHp, player.getHealth() + 5.0));
+        player.setHealth(Math.min(maxHp, player.getHealth() + healing));
         World world = player.getWorld();
         world.playSound(player.getLocation(), Sound.ENTITY_WITCH_DRINK, 1.0f, 1.2f);
         world.spawnParticle(Particle.HEART, player.getLocation().add(0, 1.8, 0), 6, 0.4, 0.4, 0.4);
         world.spawnParticle(Particle.DAMAGE_INDICATOR, target.getLocation().add(0, 1, 0), 10, 0.3, 0.3, 0.3);
         player.sendActionBar(Component.text("🩸 SANGUINE DRAIN ", NamedTextColor.LIGHT_PURPLE).decorate(TextDecoration.BOLD)
-                .append(Component.text("» +5.0 HP restored", NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
+                .append(Component.text("» +" + healing + " HP restored", NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
         return true;
     }
 
@@ -408,32 +424,16 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         Component prefix = Component.text("❖ RELICS ", NamedTextColor.GOLD).decorate(TextDecoration.BOLD)
                 .append(Component.text("» ", NamedTextColor.DARK_GRAY).decoration(TextDecoration.BOLD, false));
         if (args.length == 0 || args[0].equalsIgnoreCase("list")) {
-            sender.sendMessage(Component.text("━━━━━━━━━━━ ❖ RELIC ARMORY ❖ ━━━━━━━━━━━", NamedTextColor.GOLD)
-                    .decorate(TextDecoration.BOLD));
-            sender.sendMessage(Component.text(" #1 ", NamedTextColor.YELLOW)
-                    .append(Component.text("Mjolnir, Stormbreaker ", NamedTextColor.GOLD))
-                    .append(Component.text("(Netherite Axe)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #2 ", NamedTextColor.YELLOW)
-                    .append(Component.text("Aetheris, Astral Blade ", NamedTextColor.AQUA))
-                    .append(Component.text("(Netherite Sword)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #3 ", NamedTextColor.YELLOW)
-                    .append(Component.text("Thanatos, Soul Harvester ", NamedTextColor.DARK_RED))
-                    .append(Component.text("(Netherite Hoe)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #4 ", NamedTextColor.YELLOW)
-                    .append(Component.text("Terra Firma, Worldsplitter ", NamedTextColor.GREEN))
-                    .append(Component.text("(Netherite Pickaxe)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #5 ", NamedTextColor.YELLOW)
-                    .append(Component.text("Zephyr, Gale Excavator ", NamedTextColor.YELLOW))
-                    .append(Component.text("(Netherite Shovel)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #6 ", NamedTextColor.YELLOW)
-                    .append(Component.text("Ignis, Solar Brand ", NamedTextColor.RED))
-                    .append(Component.text("(Diamond Sword)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text(" #7 ", NamedTextColor.YELLOW)
-                    .append(Component.text("Crimson Vow, Bloodletter ", NamedTextColor.LIGHT_PURPLE))
-                    .append(Component.text("(Diamond Hoe)", NamedTextColor.GRAY)));
-            sender.sendMessage(Component.text("Usage: /relic gui | /relic give <player> <1-7|all>", NamedTextColor.GRAY));
-            sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.GOLD)
-                    .decorate(TextDecoration.BOLD));
+            sender.sendMessage(Component.text("━━━━━━━━━━━ ❖ RELIC ARMORY ❖ ━━━━━━━━━━━", NamedTextColor.GOLD).decorate(TextDecoration.BOLD));
+            sender.sendMessage(Component.text(" #1 ", NamedTextColor.YELLOW).append(Component.text("Mjolnir, Stormbreaker ", NamedTextColor.GOLD)).append(Component.text("(Netherite Axe)", NamedTextColor.GRAY)));
+            sender.sendMessage(Component.text(" #2 ", NamedTextColor.YELLOW).append(Component.text("Aetheris, Astral Blade ", NamedTextColor.AQUA)).append(Component.text("(Netherite Sword)", NamedTextColor.GRAY)));
+            sender.sendMessage(Component.text(" #3 ", NamedTextColor.YELLOW).append(Component.text("Thanatos, Soul Harvester ", NamedTextColor.DARK_RED)).append(Component.text("(Netherite Hoe)", NamedTextColor.GRAY)));
+            sender.sendMessage(Component.text(" #4 ", NamedTextColor.YELLOW).append(Component.text("Terra Firma, Worldsplitter ", NamedTextColor.GREEN)).append(Component.text("(Netherite Pickaxe)", NamedTextColor.GRAY)));
+            sender.sendMessage(Component.text(" #5 ", NamedTextColor.YELLOW).append(Component.text("Zephyr, Gale Excavator ", NamedTextColor.YELLOW)).append(Component.text("(Netherite Shovel)", NamedTextColor.GRAY)));
+            sender.sendMessage(Component.text(" #6 ", NamedTextColor.YELLOW).append(Component.text("Ignis, Solar Brand ", NamedTextColor.RED)).append(Component.text("(Diamond Sword)", NamedTextColor.GRAY)));
+            sender.sendMessage(Component.text(" #7 ", NamedTextColor.YELLOW).append(Component.text("Crimson Vow, Bloodletter ", NamedTextColor.LIGHT_PURPLE)).append(Component.text("(Diamond Hoe)", NamedTextColor.GRAY)));
+            sender.sendMessage(Component.text("Usage: /relic gui | /relic give <player> <1-7|all> | /relic reload", NamedTextColor.GRAY));
+            sender.sendMessage(Component.text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", NamedTextColor.GOLD).decorate(TextDecoration.BOLD));
             return true;
         }
         if (args[0].equalsIgnoreCase("gui")) {
@@ -442,6 +442,11 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
                 return true;
             }
             openRelicGui(player);
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("reload")) {
+            reloadConfig();
+            sender.sendMessage(prefix.append(Component.text("config.yml reloaded.", NamedTextColor.GREEN)));
             return true;
         }
         if (args[0].equalsIgnoreCase("give") && args.length >= 3) {
@@ -471,17 +476,15 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
             }
             return true;
         }
-        sender.sendMessage(prefix.append(Component.text("Usage: /relic <gui|list|give> [player] [1-7|all]", NamedTextColor.YELLOW)));
+        sender.sendMessage(prefix.append(Component.text("Usage: /relic <gui|list|give|reload> [player] [1-7|all]", NamedTextColor.YELLOW)));
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return List.of("gui", "give", "list");
+        if (args.length == 1) return List.of("gui", "give", "list", "reload");
         if (args.length == 2 && args[0].equalsIgnoreCase("give")) return null;
-        if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
-            return List.of("all", "1", "2", "3", "4", "5", "6", "7");
-        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("give")) return List.of("all", "1", "2", "3", "4", "5", "6", "7");
         return List.of();
     }
 

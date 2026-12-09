@@ -1,0 +1,39 @@
+# RelicWeapons configuration
+# Values are loaded on startup. After editing this file, run /relic reload.
+# Cooldowns are in seconds. Potion effect durations and fire durations are in seconds.
+relics:
+  1:
+    cooldown: 11.0
+    damage: 7.5
+  2:
+    cooldown: 17.0
+    radius: 12.0
+    levitation-seconds: 3.5
+  3:
+    cooldown: 19.0
+    radius: 10.0
+    damage-per-second: 2.5
+    duration-seconds: 6
+  4:
+    cooldown: 9.0
+    radius: 7.0
+    damage: 5.0
+    knockback: 1.7
+    vertical-knockback: 0.6
+    slowness-seconds: 3
+  5:
+    cooldown: 7.0
+    dash-strength: 2.0
+    min-vertical: 0.45
+    speed-seconds: 3.0
+    speed-amplifier: 2
+  6:
+    cooldown: 8.0
+    range: 14
+    damage: 6.0
+    fire-seconds: 5
+  7:
+    cooldown: 13.0
+    range: 18.0
+    damage: 5.0
+    healing: 5.0
