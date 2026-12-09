@@ -306,9 +306,26 @@ public class RelicWeapons extends JavaPlugin implements Listener, CommandExecuto
         World world = player.getWorld();
         world.playSound(start, Sound.ENTITY_BLAZE_SHOOT, 1.0f, 1.0f);
         Set<UUID> hit = new HashSet<>();
-        for (int i = 1; i  entity instanceof LivingEntity && !entity.equals(player));
+        for (int i = 1; i != 13; i++) {
+            Location point = start.clone().add(dir.clone().multiply(i));
+            world.spawnParticle(Particle.FLAME, point, 10, 0.3, 0.3, 0.3, 0.02);
+            for (Entity entity : world.getNearbyEntities(point, 1.3, 1.3, 1.3)) {
+                if (entity instanceof LivingEntity target && !entity.equals(player) && hit.add(target.getUniqueId())) {
+                    target.damage(5.0, player);
+                    target.setFireTicks(80);
+                }
+            }
+        }
+        player.sendActionBar(Component.text("🔥 SOLAR FLARE ", NamedTextColor.RED).decorate(TextDecoration.BOLD)
+                .append(Component.text("» Flame wave released", NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
+        return true;
+    }
+
+    private boolean useVampireHoe(Player player) {
+        RayTraceResult result = player.getWorld().rayTraceEntities(player.getEyeLocation(), player.getLocation().getDirection(), 15.0,
+                entity -> entity instanceof LivingEntity && !entity.equals(player));
         if (result == null || !(result.getHitEntity() instanceof LivingEntity target)) {
-            player.sendActionBar(Component.text("✖ NO TARGET ", NamedTextColor.RED).decorate(TextDecoration.BOLD)
+        player.sendActionBar(Component.text("✖ NO TARGET ", NamedTextColor.RED).decorate(TextDecoration.BOLD)
                     .append(Component.text("» Aim at an entity within 15m", NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false)));
             return false;
         }
