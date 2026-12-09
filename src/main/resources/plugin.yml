@@ -5,8 +5,8 @@ api-version: '1.21.11'
 description: 7種類の特殊能力武器を追加するプラグイン
 commands:
   relic:
-    description: 特殊武器の入手・一覧表示
-    usage: /relic <give|list> [player] [1-7|all]
+    description: 特殊武器の入手・一覧表示・GUI
+    usage: /relic <gui|give|list> [player] [1-7|all]
     permission: relicweapons.admin
 permissions:
   relicweapons.admin:
